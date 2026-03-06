@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spam / Smishing Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 40px;
+            min-height: 600px;
+        }
+
+        /* Left Side - Input Section */
+        .input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .section-title {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .detection-options {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .option-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .option-group label {
+            font-weight: 600;
+            color: #495057;
+            font-size: 0.95em;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 15px;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+
+        .radio-option input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .radio-option label {
+            font-weight: normal;
+            cursor: pointer;
+        }
+
+        .input-area {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .input-area label {
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 350px;
+            padding: 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 12px;
+            font-size: 1em;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            resize: vertical;
+            transition: all 0.3s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .check-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .check-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .check-button:active {
+            transform: translateY(0);
+        }
+
+        /* Right Side - Results Section */
+        .results-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 12px;
+            border: 2px solid #e9ecef;
+        }
+
+        .result-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .status-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+        }
+
+        .status-icon.safe {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-icon.danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-icon.warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .result-status {
+            flex-grow: 1;
+        }
+
+        .result-status h3 {
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+
+        .result-status p {
+            color: #6c757d;
+            font-size: 0.95em;
+        }
+
+        .confidence-meter {
+            margin: 20px 0;
+        }
+
+        .confidence-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 30px;
+            background: #e9ecef;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .indicators-list {
+            margin-top: 20px;
+        }
+
+        .indicators-list h4 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .indicator-item {
+            display: flex;
+            align-items: start;
+            gap: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .indicator-icon {
+            color: #667eea;
+            font-size: 1.2em;
+            margin-top: 2px;
+        }
+
+        .indicator-text {
+            flex-grow: 1;
+            color: #495057;
+            line-height: 1.5;
+        }
+
+        .placeholder-message {
+            text-align: center;
+            color: #6c757d;
+            padding: 60px 20px;
+            font-size: 1.1em;
+        }
+
+        .placeholder-message .icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8em;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+
+            textarea {
+                min-height: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛡️ Spam / Smishing Detection</h1>
+            <p>Analyze messages for potential spam, phishing, and smishing attempts</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Left Side - Input Section -->
+            <div class="input-section">
+                <div class="section-title">Detection Options</div>
+                
+                <div class="detection-options">
+                    <div class="options-grid">
+                        <div class="option-group">
+                            <label>URL Detection</label>
+                            <div class="radio-group">
+                                <div class="radio-option">
+                                    <input type="radio" id="url-no" name="url" value="no" checked>
+                                    <label for="url-no">No</label>
+                                </div>
+                                <div class="radio-option">
+                                    <input type="radio" id="url-yes" name="url" value="yes">
+                                    <label for="url-yes">Yes</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="option-group">
+                            <label>Email Detection</label>
+                            <div class="radio-group">
+                                <div class="radio-option">
+                                    <input type="radio" id="email-no" name="email" value="no" checked>
+                                    <label for="email-no">No</label>
+                                </div>
+                                <div class="radio-option">
+                                    <input type="radio" id="email-yes" name="email" value="yes">
+                                    <label for="email-yes">Yes</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="option-group">
+                            <label>Phone Detection</label>
+                            <div class="radio-group">
+                                <div class="radio-option">
+                                    <input type="radio" id="phone-no" name="phone" value="no" checked>
+                                    <label for="phone-no">No</label>
+                                </div>
+                                <div class="radio-option">
+                                    <input type="radio" id="phone-yes" name="phone" value="yes">
+                                    <label for="phone-yes">Yes</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="check-button" onclick="analyzeMessage()">🔍 Check Message</button>
+                </div>
+
+                <div class="input-area">
+                    <label for="messageInput">Enter Message to Analyze</label>
+                    <textarea 
+                        id="messageInput" 
+                        placeholder="Paste the suspicious message, email, or SMS here...&#10;&#10;Example:&#10;URGENT! Your bank account has been suspended. Click here immediately to verify: http://fake-bank.com&#10;&#10;Or:&#10;Congratulations! You've won $1,000,000! Reply with your SSN to claim your prize!&#10;&#10;The detector will analyze the content for common spam patterns, phishing attempts, and suspicious elements."
+                    ></textarea>
+                </div>
+            </div>
+
+            <!-- Right Side - Results Section -->
+            <div class="results-section">
+                <div class="section-title">Analysis Results</div>
+                
+                <div id="resultsContainer">
+                    <div class="placeholder-message">
+                        <div class="icon">📊</div>
+                        <p>Enter a message and click "Check Message" to see the analysis results here.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function analyzeMessage() {
+            const message = document.getElementById('messageInput').value.trim();
+            const resultsContainer = document.getElementById('resultsContainer');
+
+            if (!message) {
+                resultsContainer.innerHTML = `
+                    <div class="placeholder-message">
+                        <div class="icon">⚠️</div>
+                        <p>Please enter a message to analyze.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Get detection options
+            const urlDetection = document.querySelector('input[name="url"]:checked').value === 'yes';
+            const emailDetection = document.querySelector('input[name="email"]:checked').value === 'yes';
+            const phoneDetection = document.querySelector('input[name="phone"]:checked').value === 'yes';
+
+            // Simple spam detection logic
+            const indicators = [];
+            let spamScore = 0;
+
+            // Check for common spam keywords
+            const spamKeywords = ['urgent', 'winner', 'congratulations', 'claim', 'prize', 'lottery', 'free', 'click here', 'verify', 'suspended', 'account', 'password', 'ssn', 'credit card', 'bank'];
+            spamKeywords.forEach(keyword => {
+                if (message.toLowerCase().includes(keyword)) {
+                    spamScore += 15;
+                    indicators.push(`Contains spam keyword: "${keyword}"`);
+                }
+            });
+
+            // Check for URLs if enabled
+            if (urlDetection) {
+                const urlPattern = /https?:\/\/[^\s]+/g;
+                const urls = message.match(urlPattern);
+                if (urls) {
+                    spamScore += 20;
+                    indicators.push(`Contains ${urls.length} URL(s): ${urls.join(', ')}`);
+                }
+            }
+
+            // Check for emails if enabled
+            if (emailDetection) {
+                const emailPattern = /[a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9_-]+/g;
+                const emails = message.match(emailPattern);
+                if (emails) {
+                    spamScore += 10;
+                    indicators.push(`Contains email address(es): ${emails.join(', ')}`);
+                }
+            }
+
+            // Check for phone numbers if enabled
+            if (phoneDetection) {
+                const phonePattern = /(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/g;
+                const phones = message.match(phonePattern);
+                if (phones) {
+                    spamScore += 10;
+                    indicators.push(`Contains phone number(s): ${phones.join(', ')}`);
+                }
+            }
+
+            // Check for excessive punctuation
+            if ((message.match(/!/g) || []).length > 3) {
+                spamScore += 10;
+                indicators.push('Excessive use of exclamation marks');
+            }
+
+            // Check for ALL CAPS
+            const capsWords = message.split(' ').filter(word => word === word.toUpperCase() && word.length > 3);
+            if (capsWords.length > 2) {
+                spamScore += 15;
+                indicators.push('Excessive use of capital letters');
+            }
+
+            // Determine result
+            let status, statusClass, statusIcon, statusMessage;
+            const confidence = Math.min(spamScore, 100);
+
+            if (spamScore >= 50) {
+                status = 'High Risk - Likely Spam';
+                statusClass = 'danger';
+                statusIcon = '⚠️';
+                statusMessage = 'This message shows multiple indicators of spam or phishing';
+            } else if (spamScore >= 25) {
+                status = 'Medium Risk - Suspicious';
+                statusClass = 'warning';
+                statusIcon = '⚡';
+                statusMessage = 'This message contains some suspicious elements';
+            } else {
+                status = 'Low Risk - Appears Safe';
+                statusClass = 'safe';
+                statusIcon = '✓';
+                statusMessage = 'This message appears to be legitimate';
+            }
+
+            // Display results
+            resultsContainer.innerHTML = `
+                <div class="result-card">
+                    <div class="result-header">
+                        <div class="status-icon ${statusClass}">
+                            ${statusIcon}
+                        </div>
+                        <div class="result-status">
+                            <h3>${status}</h3>
+                            <p>${statusMessage}</p>
+                        </div>
+                    </div>
+
+                    <div class="confidence-meter">
+                        <div class="confidence-label">
+                            <span>Risk Confidence</span>
+                            <span>${confidence}%</span>
+                        </div>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: ${confidence}%"></div>
+                        </div>
+                    </div>
+
+                    ${indicators.length > 0 ? `
+                        <div class="indicators-list">
+                            <h4>🔍 Detected Indicators (${indicators.length})</h4>
+                            ${indicators.map(ind => `
+                                <div class="indicator-item">
+                                    <div class="indicator-icon">▸</div>
+                                    <div class="indicator-text">${ind}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : `
+                        <div class="indicators-list">
+                            <h4>✅ No Spam Indicators Detected</h4>
+                            <p style="color: #6c757d; padding: 10px;">This message appears to be clean and legitimate.</p>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
